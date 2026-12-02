@@ -14,9 +14,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Generate config and dashboards for every service
-        run: ./autograf.sh --dashboards-only out --with node,rpi,mysql,postgres,redis,mongodb,nginx,apache,docker,rabbitmq
+        run: bash autograf.sh --dashboards-only out --with node,rpi,mysql,postgres,redis,mongodb,nginx,apache,docker,rabbitmq
       - name: Validate dashboard JSON
-        run: for f in out/dashboards/*.json; do jq -e . "$f" > /dev/null || { echo "invalid: $f"; exit 1; }; done
+        run: |
+          for f in out/dashboards/*.json; do
+            jq -e . "$f" > /dev/null || { echo "invalid: $f"; exit 1; }
+          done
       - name: Validate Prometheus config and recording rules
         run: |
           docker run --rm --entrypoint promtool -v "$PWD/out:/out" prom/prometheus check rules /out/rules/autograf.yml
