@@ -1,0 +1,24 @@
+name: CI
+on: [push, pull_request]
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: ShellCheck
+        run: shellcheck -S warning autograf.sh
+
+  generate:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Generate config and dashboards for every service
+        run: ./autograf.sh --dashboards-only out --with node,rpi,mysql,postgres,redis,mongodb,nginx,apache,docker,rabbitmq
+      - name: Validate dashboard JSON
+        run: for f in out/dashboards/*.json; do jq -e . "$f" > /dev/null || { echo "invalid: $f"; exit 1; }; done
+      - name: Validate Prometheus config and recording rules
+        run: |
+          docker run --rm --entrypoint promtool -v "$PWD/out:/out" prom/prometheus check rules /out/rules/autograf.yml
+          sed -i 's#/etc/autograf/prometheus/rules#/out/rules#' out/prometheus.yml
+          docker run --rm --entrypoint promtool -v "$PWD/out:/out" prom/prometheus check config /out/prometheus.yml
