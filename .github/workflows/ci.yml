@@ -12,7 +12,7 @@ jobs:
   generate:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
       - name: Generate config and dashboards for every service
         run: bash autograf.sh --dashboards-only out --with node,rpi,mysql,postgres,redis,mongodb,nginx,apache,docker,rabbitmq
       - name: Validate dashboard JSON
